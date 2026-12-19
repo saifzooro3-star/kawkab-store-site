@@ -841,6 +841,95 @@ waBtn.addEventListener('click', function(){
   window.open(url, '_blank', 'noopener');
 });
 
+
+/* ============================================================
+   الأسعار من شيت جوجل
+   شيت "أسعار كوكب" هو اللي بيتحكم في الأسعار اللي بتظهر للعميل.
+   الصفحة بتقرأ الشيت كل مرة تفتح، وبتحدّث السعر لكل منتج بنفس المفتاح.
+   خانة السعر الفاضية = "السعر عند الطلب".
+   لو الشيت مش متاح أو الشبكة قطعت، الأسعار المكتوبة فوق هي اللي بتظهر.
+   ============================================================ */
+const PRICES_CSV_URL = 'https://docs.google.com/spreadsheets/d/1pHPSzvdl9ctgy74lzCKVEpGowjOe0U-2aDZyeqqxdIQ/export?format=csv&gid=1699636947';
+
+function parseCSV(text){
+  const rows = [];
+  let row = [], cell = '', inQ = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (inQ){
+      if (ch === '"'){
+        if (text[i + 1] === '"'){ cell += '"'; i++; } else { inQ = false; }
+      } else { cell += ch; }
+    } else if (ch === '"'){ inQ = true; }
+    else if (ch === ','){ row.push(cell); cell = ''; }
+    else if (ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r'){ cell += ch; }
+  }
+  if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/* بيرجع رقم السعر، أو null لو الخانة فاضية، أو undefined لو الكلام مش رقم مفهوم */
+function priceFromCell(raw){
+  let s = String(raw == null ? '' : raw)
+    .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 0x06F0); })
+    .replace(/\u066B/g, '.')
+    .trim();
+  if (!s) return null;
+  const m = s.replace(/[,\u060C]/g, '').match(/[0-9]+(?:\.[0-9]+)?/);
+  if (!m) return undefined;
+  const n = parseFloat(m[0]);
+  return isFinite(n) ? n : undefined;
+}
+
+function applyPrices(rows){
+  if (!rows || rows.length < 2) return 0;
+  const head = (rows[0] || []).map(function(c){ return String(c).trim(); });
+  let keyCol = 0, priceCol = 2;
+  for (let i = 0; i < head.length; i++){
+    if (/مفتاح|key|id/i.test(head[i])) keyCol = i;
+    if (/سعر|price/i.test(head[i])) priceCol = i;
+  }
+  const byKey = {};
+  for (let i = 1; i < rows.length; i++){
+    const r = rows[i] || [];
+    const k = String(r[keyCol] || '').trim();
+    if (k) byKey[k] = r[priceCol];
+  }
+  let changed = 0;
+  PRODUCTS.forEach(function(p){
+    if (!Object.prototype.hasOwnProperty.call(byKey, p.id)) return;
+    const v = priceFromCell(byKey[p.id]);
+    if (v === undefined) return;
+    if (v !== p.price){ p.price = v; changed++; }
+  });
+  return changed;
+}
+
+let pricesLoaded = false;
+function refreshPrices(){
+  if (typeof fetch !== 'function') return;
+  const url = PRICES_CSV_URL + '&_=' + Date.now();
+  fetch(url, { cache: 'no-store', mode: 'cors' })
+    .then(function(r){ return r.ok ? r.text() : null; })
+    .then(function(txt){
+      if (!txt) return;
+      const changed = applyPrices(parseCSV(txt));
+      pricesLoaded = true;
+      if (changed){
+        renderGrid();
+        if (Object.keys(cart).length) renderCart();
+      }
+    })
+    .catch(function(){ /* الشيت مش متاح: بنسيب الأسعار المكتوبة */ });
+}
+
+/* لو الصفحة مفتوحة على الموبايل ورجع للتاب تاني، بنجيب الأسعار الجديدة */
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) refreshPrices();
+});
+
 /* ---------- drawer ---------- */
 function openDrawer(){
   toastText.classList.remove('show');
@@ -889,6 +978,7 @@ themeBtn.addEventListener('click', function(){
 /* ---------- init ---------- */
 renderGrid();
 renderCart();
+refreshPrices();
 </script>
 </body>
 </html>

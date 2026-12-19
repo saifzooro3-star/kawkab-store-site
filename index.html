@@ -293,10 +293,6 @@ a{color:inherit;text-decoration:none}
 .info-card a{color:var(--accent);font-weight:700}
 footer{margin:26px 0 0;padding:20px 16px 96px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9;max-width:1100px;margin-inline:auto}
 footer a{color:var(--accent);font-weight:700}
-footer .visits{display:none;margin:10px 0 0;font-size:12px;color:var(--muted)}
-footer .visits.show{display:inline-flex;align-items:center;gap:6px}
-footer .visits svg{width:15px;height:15px;color:var(--accent);flex:none}
-footer .visits b{color:var(--text);font-weight:800}
 
 /* ---------- toast ---------- */
 .toast{
@@ -388,10 +384,6 @@ footer .visits b{color:var(--text);font-weight:800}
 <footer>
   <p><strong>العنوان:</strong> شارع ضياء (الصرف)، ناصية شارع سعيد عوض، متفرع من عز الدين عمر</p>
   <p>كوكب الصيانة — <a href="https://facebook.com/Won.Muh.Christ/" target="_blank" rel="noopener noreferrer">تابعنا على فيسبوك</a></p>
-  <p class="visits" id="visits" aria-live="polite">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
-    <span><b id="visitsNum">0</b> زيارة للمتجر</span>
-  </p>
 </footer>
 
 <div class="bar" id="bar">
@@ -1058,32 +1050,6 @@ themeBtn.addEventListener('click', function(){
 renderGrid();
 renderCart();
 refreshPrices();
-
-/* ---------- عداد الزيارات ----------
-   بياخد الرقم من خدمة عدّ مجانية. لو الخدمة وقعت أو اتحجبت، العداد يختفي
-   والباقي شغال عادي. مش بيبعت أي بيانات شخصية، وبيشتغل بعد ما الصفحة تخلص تحميل. */
-(function(){
-  var box = document.getElementById('visits');
-  var num = document.getElementById('visitsNum');
-  if (!box || !num || !window.fetch) return;
-  function run(){
-    fetch('https://abacus.jasoncameron.dev/hit/kawkab-store-site/visits', {
-      cache: 'no-store',
-      referrerPolicy: 'no-referrer',
-      credentials: 'omit'
-    }).then(function(r){
-      if (!r.ok) throw new Error('counter');
-      return r.json();
-    }).then(function(d){
-      var n = Number(d && d.value);
-      if (!isFinite(n) || n < 1) return;
-      num.textContent = Math.floor(n).toLocaleString('en-US');
-      box.classList.add('show');
-    }).catch(function(){});
-  }
-  if ('requestIdleCallback' in window) { requestIdleCallback(run, { timeout: 2500 }); }
-  else { setTimeout(run, 1200); }
-})();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7b86ff99971c46f48b95806fd81b4471"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
